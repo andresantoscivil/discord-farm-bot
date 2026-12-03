@@ -4,6 +4,14 @@ Format: see `docs/shared-spec.md`.
 
 ---
 
+## 2026-12-03 18:46 UTC — orchestrator — GitHub + Postgres
+
+- **Done:** Repo https://github.com/nathaliacardosovca/discord-farm-bot (private); Postgres via `DATABASE_URL`; PGlite tests; docs updated
+- **Next:** Create Neon/Supabase DB, paste connection string into `.env`, run `npm start`
+- **Notes:** Migrations run on boot in `openDatabase()`
+
+---
+
 ## 2026-12-03 18:02 UTC — orchestrator — Wave 2
 
 - **Done:** T-003 DB (migration + repositories + tests); T-002 interaction router, `/status`, `/panel` stub, `hive:*` button resolve CAS; typecheck + 6 tests pass

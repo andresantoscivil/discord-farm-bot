@@ -20,24 +20,24 @@ async function main() {
 
   registerShutdownSignals(log);
 
-  const { db, repos } = openDatabase(env.DATABASE_PATH);
-  onShutdown(() => {
-    try {
-      db.close();
-    } catch (err) {
-      log.error({ err }, 'Database close failed');
-    }
-  });
+  if (!env.DATABASE_URL) {
+    log.warn('DATABASE_URL not set; exiting (not required for vitest env-only smoke).');
+    return;
+  }
+
+  const { sql, repos, close } = await openDatabase(env.DATABASE_URL);
+  onShutdown(() => close());
 
   if (!env.DISCORD_TOKEN) {
     log.warn('DISCORD_TOKEN not set; exiting (set SKIP_DISCORD_LOGIN=1 for config-only smoke).');
+    await close();
     return;
   }
 
   const ctx: AppContext = {
     env,
     log,
-    db,
+    sql,
     repos,
     startedAt: Date.now(),
   };

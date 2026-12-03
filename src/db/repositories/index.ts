@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Sql } from '../sql.js';
 import { AlertEventsRepository } from './alert-events.js';
 import { AlertsRepository } from './alerts.js';
 import { GuildSettingsRepository } from './guild-settings.js';
@@ -11,11 +11,11 @@ export type Repositories = {
   alertEvents: AlertEventsRepository;
 };
 
-export function createRepositories(db: Database.Database): Repositories {
+export function createRepositories(sql: Sql): Repositories {
   return {
-    alerts: new AlertsRepository(db),
-    routingRules: new RoutingRulesRepository(db),
-    guildSettings: new GuildSettingsRepository(db),
-    alertEvents: new AlertEventsRepository(db),
+    alerts: new AlertsRepository(sql),
+    routingRules: new RoutingRulesRepository(sql),
+    guildSettings: new GuildSettingsRepository(sql),
+    alertEvents: new AlertEventsRepository(sql),
   };
 }

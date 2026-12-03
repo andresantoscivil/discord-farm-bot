@@ -20,7 +20,7 @@ export async function handlePanelCommand(
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-  const settings = ctx.repos.guildSettings.get(interaction.guildId);
+  const settings = await ctx.repos.guildSettings.get(interaction.guildId);
   const adminRoleId = settings?.admin_role_id;
 
   let hasManage = false;

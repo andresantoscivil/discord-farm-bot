@@ -2,7 +2,7 @@
 
 ## ADR-001 — Stack
 
-**Decision:** TypeScript + discord.js 14.28, SQLite, Zod, Pino.
+**Decision:** TypeScript + discord.js 14.28, hosted Postgres, Zod, Pino.
 
 **Reason:** Strong typing for interaction handlers; v14 is stable in 2026.
 
@@ -24,11 +24,17 @@
 
 **Reason:** Cursor catalog available slugs; fast variant listed for Composer family.
 
-## ADR-006 — SQLite dependency timing
+## ADR-006 — SQLite dependency timing (superseded)
 
-**Decision:** Added `better-sqlite3` in T-003 (wave 2).
+**Decision:** Replaced local SQLite with hosted Postgres in the GitHub + online DB milestone.
 
-**Reason:** Deferred from T-001 to keep first install light on Windows; prebuild succeeded on Node 24.15 in this environment. If build fails elsewhere, install MSVC workload or use WSL/Linux deploy.
+**Reason:** Bot runs 24/7 off-machine; state must not live on a single VM disk file. Tests use PGlite in Vitest.
+
+## ADR-007 — Hosted Postgres
+
+**Decision:** Production uses `DATABASE_URL` with `postgres` (postgres.js). Schema in `src/db/migrations/001_init.sql`. Vitest uses `@electric-sql/pglite` via `tests/helpers/pglite-sql.ts`.
+
+**Reason:** User chose Neon/Supabase; repository code repo on GitHub at `nathaliacardosovca/discord-farm-bot` (private).
 
 ## ADR-005 — Agent parallel waves
 

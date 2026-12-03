@@ -6,6 +6,6 @@ describe('loadEnvPartial', () => {
     const env = loadEnvPartial();
     expect(env.HIVE_BASE_URL).toMatch(/^https?:\/\//);
     expect(env.POLL_INTERVAL_MS).toBe(60_000);
-    expect(env.DATABASE_PATH).toBe('./data/bot.sqlite');
+    expect(env.DATABASE_URL).toBeUndefined();
   });
 });

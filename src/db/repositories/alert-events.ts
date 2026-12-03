@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Sql } from '../sql.js';
 
 export type AlertEventRow = {
   id: number;
@@ -6,35 +6,36 @@ export type AlertEventRow = {
   event_type: string;
   actor_id: string | null;
   payload_json: string;
-  created_at: string;
+  created_at: Date | string;
 };
 
 export class AlertEventsRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly sql: Sql) {}
 
-  insert(event: {
+  async insert(event: {
     alert_id: number;
     event_type: string;
     actor_id?: string | null;
     payload_json?: string;
-  }): number {
-    const result = this.db
-      .prepare(
-        `INSERT INTO alert_events (alert_id, event_type, actor_id, payload_json)
-         VALUES (@alert_id, @event_type, @actor_id, @payload_json)`,
+  }): Promise<number> {
+    const rows = await this.sql<{ id: number }[]>`
+      INSERT INTO alert_events (alert_id, event_type, actor_id, payload_json)
+      VALUES (
+        ${event.alert_id},
+        ${event.event_type},
+        ${event.actor_id ?? null},
+        ${event.payload_json ?? '{}'}
       )
-      .run({
-        alert_id: event.alert_id,
-        event_type: event.event_type,
-        actor_id: event.actor_id ?? null,
-        payload_json: event.payload_json ?? '{}',
-      });
-    return Number(result.lastInsertRowid);
+      RETURNING id
+    `;
+    return rows[0]?.id ?? 0;
   }
 
-  listForAlert(alertId: number, limit = 50): AlertEventRow[] {
-    return this.db
-      .prepare('SELECT * FROM alert_events WHERE alert_id = ? ORDER BY id DESC LIMIT ?')
-      .all(alertId, limit) as AlertEventRow[];
+  async listForAlert(alertId: number, limit = 50): Promise<AlertEventRow[]> {
+    return this.sql<AlertEventRow[]>`
+      SELECT * FROM alert_events WHERE alert_id = ${alertId}
+      ORDER BY id DESC
+      LIMIT ${limit}
+    `;
   }
 }

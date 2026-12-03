@@ -17,7 +17,7 @@ export async function handleHiveButton(
     return;
   }
 
-  const alert = ctx.repos.alerts.getById(alertId);
+  const alert = await ctx.repos.alerts.getById(alertId);
   if (!alert) {
     await interaction.editReply({ content: 'This alert is no longer active.' });
     return;
@@ -25,7 +25,7 @@ export async function handleHiveButton(
 
   switch (parsed.action) {
     case 'resolved': {
-      const ok = ctx.repos.alerts.resolve(alertId, interaction.user.id);
+      const ok = await ctx.repos.alerts.resolve(alertId, interaction.user.id);
       if (!ok) {
         await interaction.editReply({
           content: alert.resolved_by
@@ -34,7 +34,7 @@ export async function handleHiveButton(
         });
         return;
       }
-      ctx.repos.alertEvents.insert({
+      await ctx.repos.alertEvents.insert({
         alert_id: alertId,
         event_type: 'resolved',
         actor_id: interaction.user.id,

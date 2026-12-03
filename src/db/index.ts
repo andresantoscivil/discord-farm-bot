@@ -1,20 +1,22 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import Database from 'better-sqlite3';
 import { runMigrations } from './migrate.js';
 import { createRepositories, type Repositories } from './repositories/index.js';
+import { createSql, type Sql } from './sql.js';
 
 export type DbBundle = {
-  db: Database.Database;
+  sql: Sql;
   repos: Repositories;
+  close: () => Promise<void>;
 };
 
-export function openDatabase(databasePath: string): DbBundle {
-  mkdirSync(dirname(databasePath), { recursive: true });
-  const db = new Database(databasePath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  runMigrations(db);
-  const repos = createRepositories(db);
-  return { db, repos };
+export async function openDatabase(databaseUrl: string): Promise<DbBundle> {
+  const sql = createSql(databaseUrl);
+  await runMigrations(sql);
+  const repos = createRepositories(sql);
+  return {
+    sql,
+    repos,
+    close: async () => {
+      await sql.end({ timeout: 5 });
+    },
+  };
 }

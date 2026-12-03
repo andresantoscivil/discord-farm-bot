@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Sql } from '../sql.js';
 
 export type RoutingRuleRow = {
   id: number;
@@ -8,27 +8,34 @@ export type RoutingRuleRow = {
   target_type: 'user' | 'role';
   target_id: string;
   priority: number;
-  created_at: string;
+  created_at: Date | string;
 };
 
 export class RoutingRulesRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly sql: Sql) {}
 
-  listByGuild(guildId: string): RoutingRuleRow[] {
-    return this.db
-      .prepare('SELECT * FROM routing_rules WHERE guild_id = ? ORDER BY priority DESC, id ASC')
-      .all(guildId) as RoutingRuleRow[];
+  async listByGuild(guildId: string): Promise<RoutingRuleRow[]> {
+    return this.sql<RoutingRuleRow[]>`
+      SELECT * FROM routing_rules WHERE guild_id = ${guildId}
+      ORDER BY priority DESC, id ASC
+    `;
   }
 
-  upsert(rule: Omit<RoutingRuleRow, 'id' | 'created_at'>): number {
-    const result = this.db
-      .prepare(
-        `INSERT INTO routing_rules (guild_id, match_type, match_value, target_type, target_id, priority)
-         VALUES (@guild_id, @match_type, @match_value, @target_type, @target_id, @priority)
-         ON CONFLICT(guild_id, match_type, match_value, target_type, target_id)
-         DO UPDATE SET priority = excluded.priority`,
+  async upsert(rule: Omit<RoutingRuleRow, 'id' | 'created_at'>): Promise<number> {
+    const rows = await this.sql<{ id: number }[]>`
+      INSERT INTO routing_rules (guild_id, match_type, match_value, target_type, target_id, priority)
+      VALUES (
+        ${rule.guild_id},
+        ${rule.match_type},
+        ${rule.match_value},
+        ${rule.target_type},
+        ${rule.target_id},
+        ${rule.priority}
       )
-      .run(rule);
-    return Number(result.lastInsertRowid);
+      ON CONFLICT (guild_id, match_type, match_value, target_type, target_id)
+      DO UPDATE SET priority = EXCLUDED.priority
+      RETURNING id
+    `;
+    return rows[0]?.id ?? 0;
   }
 }

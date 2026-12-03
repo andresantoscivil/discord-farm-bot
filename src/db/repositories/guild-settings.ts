@@ -1,43 +1,42 @@
-import type Database from 'better-sqlite3';
+import type { Sql } from '../sql.js';
 
 export type GuildSettingsRow = {
   guild_id: string;
   alert_channel_id: string | null;
   fallback_role_id: string | null;
   admin_role_id: string | null;
-  updated_at: string;
+  updated_at: Date | string;
 };
 
 export class GuildSettingsRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly sql: Sql) {}
 
-  get(guildId: string): GuildSettingsRow | undefined {
-    return this.db.prepare('SELECT * FROM guild_settings WHERE guild_id = ?').get(guildId) as
-      | GuildSettingsRow
-      | undefined;
+  async get(guildId: string): Promise<GuildSettingsRow | undefined> {
+    const rows = await this.sql<GuildSettingsRow[]>`
+      SELECT * FROM guild_settings WHERE guild_id = ${guildId}
+    `;
+    return rows[0];
   }
 
-  upsert(
+  async upsert(
     guildId: string,
     patch: Partial<
       Pick<GuildSettingsRow, 'alert_channel_id' | 'fallback_role_id' | 'admin_role_id'>
     >,
-  ): void {
-    this.db
-      .prepare(
-        `INSERT INTO guild_settings (guild_id, alert_channel_id, fallback_role_id, admin_role_id)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(guild_id) DO UPDATE SET
-           alert_channel_id = COALESCE(excluded.alert_channel_id, guild_settings.alert_channel_id),
-           fallback_role_id = COALESCE(excluded.fallback_role_id, guild_settings.fallback_role_id),
-           admin_role_id = COALESCE(excluded.admin_role_id, guild_settings.admin_role_id),
-           updated_at = datetime('now')`,
+  ): Promise<void> {
+    await this.sql`
+      INSERT INTO guild_settings (guild_id, alert_channel_id, fallback_role_id, admin_role_id)
+      VALUES (
+        ${guildId},
+        ${patch.alert_channel_id ?? null},
+        ${patch.fallback_role_id ?? null},
+        ${patch.admin_role_id ?? null}
       )
-      .run(
-        guildId,
-        patch.alert_channel_id ?? null,
-        patch.fallback_role_id ?? null,
-        patch.admin_role_id ?? null,
-      );
+      ON CONFLICT (guild_id) DO UPDATE SET
+        alert_channel_id = COALESCE(EXCLUDED.alert_channel_id, guild_settings.alert_channel_id),
+        fallback_role_id = COALESCE(EXCLUDED.fallback_role_id, guild_settings.fallback_role_id),
+        admin_role_id = COALESCE(EXCLUDED.admin_role_id, guild_settings.admin_role_id),
+        updated_at = now()
+    `;
   }
 }

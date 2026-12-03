@@ -11,13 +11,13 @@ Monitor Hive Phones (`GET /api/bot/attention`), diff errors, post alerts to Disc
 ## Stack
 
 - TypeScript, Node 24+, discord.js ^14.28
-- SQLite (`better-sqlite3`), Zod, Pino, Vitest, Biome, tsx
+- Postgres online (`postgres` / postgres.js, Neon or Supabase via `DATABASE_URL`), Zod, Pino, Vitest, Biome, tsx
 
 ## Anti-bug checklist (every PR / review)
 
 1. Acknowledge interactions within 3s; `deferUpdate` / `deferReply` before slow work.
 2. Persistent buttons: global `interactionCreate` router by `customId`; no collectors for long-lived alerts.
-3. State changes: compare-and-swap in SQLite; losers get ephemeral English feedback.
+3. State changes: compare-and-swap in Postgres; losers get ephemeral English feedback.
 4. State in DB only; idempotent startup (no duplicate pollers or alert spam).
 5. `process.on('unhandledRejection')` log; `uncaughtException` exit for supervisor restart; graceful `SIGTERM`.
 6. Poller: no overlapping runs, request timeouts, exponential backoff; single "Hive is unreachable" notice.

@@ -15,16 +15,17 @@ export async function handleStatusCommand(
 ): Promise<void> {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-  const row = ctx.db.prepare('SELECT 1 AS ok').get() as { ok: number };
-  const dbOk = row?.ok === 1;
+  const rows = await ctx.sql<{ ok: number }[]>`SELECT 1 AS ok`;
+  const dbOk = rows[0]?.ok === 1;
   const uptime = formatUptime(Date.now() - ctx.startedAt);
+
+  const dbLine = dbOk ? 'Postgres: OK' : 'Postgres: unavailable';
 
   await interaction.editReply({
     content: [
       '**Bot status**',
       `- Uptime: ${uptime}`,
-      `- Database: ${dbOk ? 'OK' : 'unavailable'}`,
-      `- Path: \`${ctx.env.DATABASE_PATH}\``,
+      `- ${dbLine}`,
       `- Hive base URL: ${ctx.env.HIVE_BASE_URL}`,
     ].join('\n'),
   });

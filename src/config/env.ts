@@ -6,7 +6,7 @@ const envSchema = z.object({
   DISCORD_GUILD_ID: z.string().optional(),
   HIVE_BASE_URL: z.string().url().default('https://phones.hivemarketingspace.com'),
   HIVE_BOT_TOKEN: z.string().optional(),
-  DATABASE_PATH: z.string().default('./data/bot.sqlite'),
+  DATABASE_URL: z.string().min(1).optional(),
   POLL_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
@@ -14,14 +14,19 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function loadEnv(): Env {
-  return envSchema.parse(process.env);
+  const parsed = envSchema.parse(process.env);
+  if (!parsed.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required (Neon or Supabase Postgres connection string)');
+  }
+  return parsed as Env & { DATABASE_URL: string };
 }
 
-/** Validates config without requiring Discord credentials (tests / smoke). */
+/** Validates config without requiring Discord or database credentials (unit tests). */
 export function loadEnvPartial(): Env {
   return envSchema.parse({
     ...process.env,
     DISCORD_TOKEN: process.env.DISCORD_TOKEN || undefined,
     DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID || undefined,
+    DATABASE_URL: process.env.DATABASE_URL || undefined,
   });
 }
