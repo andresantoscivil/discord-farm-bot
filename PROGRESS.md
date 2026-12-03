@@ -8,7 +8,7 @@ Format: see `docs/shared-spec.md`.
 
 - **Done:** `docs/shared-spec.md`; workflow docs; five subagents + four skills; T-001 scaffold; `npm run typecheck` / `test` / `lint` pass; initial git commit
 - **Next:** T-002 Core Discord client + T-003 Database (wave 2)
-- **Notes:** Subagent `model` slugs use Cursor catalog (`composer-2.5-fast`, `grok-4.7-xhigh-fast`). Confirm on first `/planner-opus` invocation per plan verify-models step.
+- **Notes:** Frontmatter `model` fields verified against `docs/shared-spec.md` (all match). On first real `/planner-opus` run, confirm the task card shows the expected runtime model.
 
 ## 2026-12-03 17:48 UTC — reviewer — Wave 1 consistency
 
