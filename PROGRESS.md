@@ -4,6 +4,14 @@ Format: see `docs/shared-spec.md`.
 
 ---
 
+## 2026-12-03 18:02 UTC — orchestrator — Wave 2
+
+- **Done:** T-003 DB (migration + repositories + tests); T-002 interaction router, `/status`, `/panel` stub, `hive:*` button resolve CAS; typecheck + 6 tests pass
+- **Next:** Wave 3 — T-004 Hive poller, then T-005 alerts
+- **Notes:** Deploy slash commands before testing in Discord: `npm run deploy:commands`
+
+---
+
 ## 2026-12-03 17:50 UTC — orchestrator — Wave 0–3
 
 - **Done:** `docs/shared-spec.md`; workflow docs; five subagents + four skills; T-001 scaffold; `npm run typecheck` / `test` / `lint` pass; initial git commit

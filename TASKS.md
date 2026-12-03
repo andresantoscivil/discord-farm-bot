@@ -2,26 +2,6 @@
 
 ## Backlog
 
-### T-002 Core Discord client
-
-- **Status:** Backlog
-- **Wave:** 2
-- **Owns:** `src/core/client.ts`, `src/interactions/**`, `src/index.ts` (bootstrap sections)
-- **Depends on:** T-001, T-003
-- **Risk:** low
-- **Acceptance:**
-  - Client connects with token; global interaction router; error boundary; graceful shutdown; `scripts/deploy-commands.ts`
-
-### T-003 Database
-
-- **Status:** Backlog
-- **Wave:** 2
-- **Owns:** `src/db/**`
-- **Depends on:** T-001
-- **Risk:** low
-- **Acceptance:**
-  - Migrations `001_init.sql`; repositories for alerts, routing, guild settings, alert events
-
 ### T-004 Hive client and poller
 
 - **Status:** Backlog
@@ -74,7 +54,7 @@
 
 ## In Progress
 
-_(none after T-001 completes)_
+_(none)_
 
 ## In Review
 
@@ -83,6 +63,19 @@ _(empty)_
 ## Done
 
 ### T-001 Scaffold
+
 - **Status:** Done
 - **Wave:** 1
 - **Handoff:** `docs/handoffs/T-001.md`
+
+### T-002 Core Discord client
+
+- **Status:** Done
+- **Wave:** 2
+- **Handoff:** `docs/handoffs/T-002.md`
+
+### T-003 Database
+
+- **Status:** Done
+- **Wave:** 2
+- **Handoff:** `docs/handoffs/T-003.md`

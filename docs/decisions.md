@@ -26,9 +26,9 @@
 
 ## ADR-006 — SQLite dependency timing
 
-**Decision:** Add `better-sqlite3` in T-003 (not T-001).
+**Decision:** Added `better-sqlite3` in T-003 (wave 2).
 
-**Reason:** Native module build on Windows requires Visual Studio C++ workload; scaffold installs cleanly without it.
+**Reason:** Deferred from T-001 to keep first install light on Windows; prebuild succeeded on Node 24.15 in this environment. If build fails elsewhere, install MSVC workload or use WSL/Linux deploy.
 
 ## ADR-005 — Agent parallel waves
 
