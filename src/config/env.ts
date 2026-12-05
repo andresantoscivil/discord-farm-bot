@@ -5,9 +5,11 @@ const envSchema = z.object({
   DISCORD_CLIENT_ID: z.string().min(1).optional(),
   DISCORD_GUILD_ID: z.string().optional(),
   HIVE_BASE_URL: z.string().url().default('https://phones.hivemarketingspace.com'),
-  HIVE_BOT_TOKEN: z.string().optional(),
+  HIVE_USERNAME: z.string().optional(),
+  HIVE_PASSWORD: z.string().optional(),
   DATABASE_URL: z.string().min(1).optional(),
-  POLL_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+  POLL_INTERVAL_MS: z.coerce.number().int().min(10_000).default(60_000),
+  SNOOZE_MINUTES: z.coerce.number().int().positive().default(60),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

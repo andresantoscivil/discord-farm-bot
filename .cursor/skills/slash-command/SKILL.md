@@ -1,7 +1,7 @@
 ---
 
 name: slash-command
-description: Add slash commands with English names/descriptions and deploy script. Use for /panel and /status.
+description: Add slash commands with English names/descriptions and deploy script. Use for /farm-panel and /farm-status.
 paths: src/commands/**,scripts/deploy-commands.ts
 ---
 
@@ -9,7 +9,7 @@ paths: src/commands/**,scripts/deploy-commands.ts
 
 ## Naming
 
-- Command names English: `panel`, `status`
+- Command names English and unique: `farm-panel`, `farm-status` (see `src/commands/names.ts`)
 - Descriptions English (Discord limits apply)
 
 ## Structure
@@ -19,7 +19,7 @@ paths: src/commands/**,scripts/deploy-commands.ts
 
 ## Permissions
 
-- `/panel`: `ManageGuild` or configured admin role (re-check in handler)
+- `/farm-panel`: `ManageGuild` or configured admin role (re-check in handler)
 - Defer before DB: `await interaction.deferReply({ ephemeral: true })` for config UIs
 
 ## Deploy

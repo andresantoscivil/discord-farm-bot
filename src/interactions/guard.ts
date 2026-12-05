@@ -24,6 +24,14 @@ export async function withInteractionGuard(
         await interaction.reply(payload);
       }
     } catch (replyErr) {
+      const code =
+        replyErr && typeof replyErr === 'object' && 'code' in replyErr
+          ? (replyErr as { code: number }).code
+          : undefined;
+      if (code === 10_062 || code === 40_060) {
+        log.warn({ code }, 'Interaction expired or already acknowledged; skipping error reply');
+        return;
+      }
       log.error({ replyErr }, 'Failed to send interaction error reply');
     }
   }

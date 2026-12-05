@@ -6,7 +6,7 @@ All user-facing bot text, slash command names/descriptions, button labels, embed
 
 ## Purpose
 
-Monitor Hive Phones (`GET /api/bot/attention`), diff errors, post alerts to Discord with mentions from `/panel` rules, and handle persistent buttons (`Resolved`, `Snooze`, `Open in Hive`).
+Monitor Hive Phones (`GET /auto/api/ui/attention` with PhoneHub session), diff errors, post alerts to Discord with mentions from `/farm-panel` rules, and handle persistent buttons (`Resolved`, `Snooze`, `Open in Hive`).
 
 ## Stack
 

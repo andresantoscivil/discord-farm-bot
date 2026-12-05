@@ -21,6 +21,13 @@ export class RoutingRulesRepository {
     `;
   }
 
+  async deleteById(guildId: string, ruleId: number): Promise<boolean> {
+    const result = await this.sql`
+      DELETE FROM routing_rules WHERE id = ${ruleId} AND guild_id = ${guildId}
+    `;
+    return result.count === 1;
+  }
+
   async upsert(rule: Omit<RoutingRuleRow, 'id' | 'created_at'>): Promise<number> {
     const rows = await this.sql<{ id: number }[]>`
       INSERT INTO routing_rules (guild_id, match_type, match_value, target_type, target_id, priority)

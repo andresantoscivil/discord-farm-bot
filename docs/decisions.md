@@ -14,9 +14,9 @@
 
 ## ADR-003 — Hive integration
 
-**Decision:** Polling `GET /api/bot/attention` with Bearer token; mock until Hive ships endpoints.
+**Decision:** Poll `GET /auto/api/ui/attention` on PhoneHub with `hub_session` from `POST /api/login` (`HIVE_USERNAME` / `HIVE_PASSWORD`). Map red `items` to Discord alerts; treat `items` + `other` as still open for auto-resolve.
 
-**Reason:** Owner controls Hive; no public webhook required on bot host.
+**Reason:** Live Needs attention API is documented; no separate bot Bearer endpoint. Session cookie matches the automation panel.
 
 ## ADR-004 — Subagent models
 

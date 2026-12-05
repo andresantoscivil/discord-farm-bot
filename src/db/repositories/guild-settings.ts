@@ -18,6 +18,14 @@ export class GuildSettingsRepository {
     return rows[0];
   }
 
+  async listWithAlertChannel(): Promise<GuildSettingsRow[]> {
+    return this.sql<GuildSettingsRow[]>`
+      SELECT * FROM guild_settings
+      WHERE alert_channel_id IS NOT NULL
+      ORDER BY guild_id ASC
+    `;
+  }
+
   async upsert(
     guildId: string,
     patch: Partial<

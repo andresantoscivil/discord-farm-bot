@@ -1,66 +1,53 @@
-# Hive bot API contract (draft)
+# Hive integration contract (Discord bot)
 
-Implement on Hive Phones server. Bot uses Bearer auth.
+The bot reads the live PhoneHub **Needs attention** tab via session cookie auth. Full upstream spec: [needs-attention-api.md](./needs-attention-api.md).
 
 ## Authentication
 
-```http
-Authorization: Bearer <HIVE_BOT_TOKEN>
-```
+1. `POST {HIVE_BASE_URL}/api/login` with JSON `{"username","password"}` → `hub_session` cookie (30 days).
+2. Send `Cookie: hub_session=...` on `GET {HIVE_BASE_URL}/auto/api/ui/*`.
+3. Log in once per process; re-login only after `401 not signed in`. Do not log in every poll.
 
-## GET /api/bot/catalog
+**Env:** `HIVE_USERNAME`, `HIVE_PASSWORD`, `HIVE_BASE_URL` (default `https://phones.hivemarketingspace.com`).
 
-Stable ids for farms, people, systems (for routing UI and links).
+There is no Bearer token or read-only API key.
 
-```json
-{
-  "serverTime": "2026-12-03T12:00:00.000Z",
-  "farms": [{ "id": "farm-1", "name": "Box A" }],
-  "users": [{ "id": 12, "username": "va1", "role": "va" }]
-}
-```
+## Poll
 
-## GET /api/bot/attention
+| Call | Purpose |
+|------|---------|
+| `GET /auto/api/ui/attention` | Open red items + `other` list |
+| `GET /auto/api/ui/me` | Smoke / session check |
 
-Current items requiring attention (errors/warnings). Shape is draft until attention tab is finalized.
+Minimum poll interval: **10 seconds** (`POLL_INTERVAL_MS` ≥ 10000).
 
-```json
-{
-  "serverTime": "2026-12-03T12:00:00.000Z",
-  "items": [
-    {
-      "fingerprint": "sha256-or-stable-id",
-      "severity": "error",
-      "errorType": "offline",
-      "farmId": "farm-1",
-      "farmName": "Box A",
-      "serial": "ABC123",
-      "phoneName": "Phone 7",
-      "message": "Device unreachable",
-      "detailUrl": "https://phones.hivemarketingspace.com/auto/attention#item=...",
-      "assignedUserId": 12,
-      "firstSeenAt": "2026-12-03T11:00:00.000Z",
-      "lastSeenAt": "2026-12-03T12:00:00.000Z"
-    }
-  ]
-}
-```
+## Bot normalization
 
-### Field notes
+PhoneHub `AttentionItem` rows are mapped to the bot’s internal shape:
 
-- `fingerprint` — unique stable key for diff (required).
-- `severity` — `error` | `warning` | `info`.
-- `errorType` — machine key for routing rules (e.g. `offline`, `proxy_down`).
-- `detailUrl` — used for **Open in Hive** link button.
+| Bot field | Source |
+|-----------|--------|
+| `fingerprint` | `attn:{id}` |
+| `errorType` | `kind` (routing rules) |
+| `errorLabel` | `kind_label` (Discord title) |
+| `farmId` / `farmName` | `house` |
+| `phoneName` | `tag` |
+| `message` | `message` |
+| `detailUrl` | `{HIVE_BASE_URL}/auto` |
+
+- **New Discord alerts:** only `items` (red list).
+- **Still open (no auto-resolve):** `items` + `other`.
+- **Ignored:** `versions` rows (no stable id).
+
+## Discord-only actions (this milestone)
+
+`Resolved` and `Snooze` update Postgres/Discord only. No Hive `POST /attention/{id}/resolve` yet.
 
 ## Errors
 
-```json
-{ "error": "Human readable message" }
-```
-
-HTTP 401 if token invalid. Bot should backoff and surface single "Hive is unreachable" after repeated failures.
+Show PhoneHub `error` or brain `message`. After repeated failures the bot posts a single “Hive is unreachable” notice (502 brain down, network, etc.).
 
 ## Changelog
 
-- 2026-12-03: Initial draft for bot scaffold.
+- 2026-12-04: Switched from draft `GET /api/bot/attention` Bearer API to live PhoneHub UI API.
+- 2026-12-03: Initial draft Bearer contract (superseded).

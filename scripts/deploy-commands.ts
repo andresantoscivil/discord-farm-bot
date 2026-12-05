@@ -1,12 +1,9 @@
-import { REST, Routes, SlashCommandBuilder } from 'discord.js';
+import { REST, Routes } from 'discord.js';
+import { buildSlashCommandBodies } from '../src/commands/slash-definitions.js';
+import { SLASH_COMMANDS } from '../src/commands/names.js';
 import { loadEnv } from '../src/config/env.js';
 
-const commands = [
-  new SlashCommandBuilder()
-    .setName('panel')
-    .setDescription('Configure alert channel and mention routing rules'),
-  new SlashCommandBuilder().setName('status').setDescription('Show bot and Hive poller status'),
-].map((c) => c.toJSON());
+const commands = buildSlashCommandBodies();
 
 async function main() {
   const env = loadEnv();
@@ -16,14 +13,17 @@ async function main() {
 
   const rest = new REST({ version: '10' }).setToken(env.DISCORD_TOKEN);
 
-  if (env.DISCORD_GUILD_ID) {
-    await rest.put(Routes.applicationGuildCommands(env.DISCORD_CLIENT_ID, env.DISCORD_GUILD_ID), {
+  const guildId = env.DISCORD_GUILD_ID?.trim();
+  if (guildId) {
+    await rest.put(Routes.applicationGuildCommands(env.DISCORD_CLIENT_ID, guildId), {
       body: commands,
     });
-    console.log(`Deployed ${commands.length} guild commands.`);
+    console.log(`Deployed ${commands.length} guild commands for guild ${guildId}.`);
+    console.log(`Use /${SLASH_COMMANDS.status} and /${SLASH_COMMANDS.panel} in that server.`);
   } else {
     await rest.put(Routes.applicationCommands(env.DISCORD_CLIENT_ID), { body: commands });
     console.log(`Deployed ${commands.length} global commands.`);
+    console.log('Tip: set DISCORD_GUILD_ID in .env to register only on your server (faster, less clutter).');
   }
 }
 

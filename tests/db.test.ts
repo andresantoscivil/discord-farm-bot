@@ -28,6 +28,135 @@ describe('database', () => {
     }
   });
 
+  it('snoozes and wakes alerts with CAS', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+      await sql`
+        INSERT INTO alerts (fingerprint, status, hive_json) VALUES ('fp2', 'open', '{}')
+      `;
+      const alert = await repos.alerts.getByFingerprint('fp2');
+      const id = alert?.id as number;
+
+      const until = new Date(Date.now() + 60_000);
+      expect(await repos.alerts.snooze(id, until)).toBe(true);
+      expect(await repos.alerts.snooze(id, until)).toBe(false);
+
+      expect(await repos.alerts.wakeFromSnooze(id)).toBe(true);
+      const woke = await repos.alerts.getById(id);
+      expect(woke?.status).toBe('open');
+      expect(woke?.silenced_until).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it('allows only one concurrent resolve winner (CAS)', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+      await sql`
+        INSERT INTO alerts (fingerprint, status, hive_json) VALUES ('fp-cas', 'open', '{}')
+      `;
+      const alert = await repos.alerts.getByFingerprint('fp-cas');
+      const id = alert?.id as number;
+
+      const results = await Promise.all([
+        repos.alerts.resolve(id, 'user-a'),
+        repos.alerts.resolve(id, 'user-b'),
+        repos.alerts.resolve(id, 'user-c'),
+      ]);
+      expect(results.filter(Boolean)).toHaveLength(1);
+
+      const row = await repos.alerts.getById(id);
+      expect(row?.status).toBe('resolved');
+    } finally {
+      await close();
+    }
+  });
+
+  it('seeds monitoring baseline once', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+
+      expect(await repos.monitoringBaseline.isBaselineSeeded()).toBe(false);
+      await repos.monitoringBaseline.seedBaseline(['attn:1', 'attn:2', 'attn:1']);
+      expect(await repos.monitoringBaseline.isBaselineSeeded()).toBe(true);
+
+      const meta = await repos.monitoringBaseline.getMeta();
+      expect(meta.fingerprintCount).toBe(2);
+
+      const set = await repos.monitoringBaseline.loadBaselineSet();
+      expect(set.has('attn:1')).toBe(true);
+      expect(set.has('attn:2')).toBe(true);
+
+      await repos.monitoringBaseline.seedBaseline(['attn:99']);
+      const metaAgain = await repos.monitoringBaseline.getMeta();
+      expect(metaAgain.fingerprintCount).toBe(2);
+    } finally {
+      await close();
+    }
+  });
+
+  it('stores guild people and advances reminders with CAS', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+
+      await repos.people.upsert('g1', '111', 'venomvb');
+      const people = await repos.people.listByGuild('g1');
+      expect(people[0]?.label).toBe('venomvb');
+
+      const interval = 30 * 60_000;
+      const next = new Date(Date.now() - 1000).toISOString();
+      const inserted = await sql<{ id: number }[]>`
+        INSERT INTO alerts (
+          fingerprint, status, hive_json, reminder_count, reminder_interval_ms, next_reminder_at
+        ) VALUES ('fp-rem', 'open', '{}', 0, ${interval}, ${next})
+        RETURNING id
+      `;
+      const id = inserted[0]?.id as number;
+
+      const a1 = await repos.alerts.tryAdvanceReminder(id);
+      expect(a1).toEqual({ ok: true, action: 'reminder', newCount: 1 });
+
+      await sql`UPDATE alerts SET next_reminder_at = ${next} WHERE id = ${id}`;
+      const a2 = await repos.alerts.tryAdvanceReminder(id);
+      expect(a2).toEqual({ ok: true, action: 'reminder', newCount: 2 });
+
+      await sql`UPDATE alerts SET reminder_count = 3, next_reminder_at = ${next} WHERE id = ${id}`;
+      const ign = await repos.alerts.tryAdvanceReminder(id);
+      expect(ign).toEqual({ ok: true, action: 'ignored' });
+    } finally {
+      await close();
+    }
+  });
+
+  it('stores guild group members', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+
+      await repos.groupMembers.setGroupsForUser('guild-1', 'user-extra', [
+        'g4_other',
+        'g5_media',
+      ]);
+      expect(await repos.groupMembers.userIdsForGroup('guild-1', 'g4_other')).toEqual([
+        'user-extra',
+      ]);
+      await repos.groupMembers.setGroupsForUser('guild-1', 'user-extra', ['g5_media']);
+      expect(await repos.groupMembers.userIdsForGroup('guild-1', 'g4_other')).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
   it('stores guild settings and routing rules', async () => {
     const { sql, close } = await createPgliteSql();
     try {

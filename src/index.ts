@@ -4,6 +4,7 @@ import { createDiscordClient } from './core/client.js';
 import { createLogger } from './core/logger.js';
 import { onShutdown, registerShutdownSignals } from './core/shutdown.js';
 import { openDatabase } from './db/index.js';
+import { createPollerState } from './features/monitor/poller-state.js';
 
 async function main() {
   const env = process.env.SKIP_DISCORD_LOGIN === '1' ? loadEnvPartial() : loadEnv();
@@ -40,6 +41,7 @@ async function main() {
     sql,
     repos,
     startedAt: Date.now(),
+    poller: createPollerState(),
   };
 
   const client = createDiscordClient(env, log, ctx);

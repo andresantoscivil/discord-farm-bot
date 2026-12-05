@@ -8,15 +8,23 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "start": "npm run stop:bots && tsx --env-file=.env src/index.ts",
+    "stop:bots": "powershell -NoProfile -Command \"Get-CimInstance Win32_Process -Filter \\\"name = 'node.exe'\\\" | Where-Object { $_.CommandLine -match 'Discord Farm Bot' -and $_.CommandLine -match 'index' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\"",
+    "start:single": "npm run stop:bots && npm start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "deploy:commands": "tsx scripts/deploy-commands.ts",
-    "mock:hive": "tsx scripts/mock-hive.ts"
+    "deploy:commands": "tsx --env-file=.env scripts/deploy-commands.ts",
+    "clear:commands:global": "tsx --env-file=.env scripts/clear-global-commands.ts",
+    "sync:commands": "tsx --env-file=.env scripts/sync-commands.ts",
+    "check:env": "tsx --env-file=.env scripts/check-env.ts",
+    "mock:hive": "tsx scripts/mock-hive.ts",
+    "smoke:hive-api": "tsx --env-file=.env scripts/smoke-hive-api.ts",
+    "diagnose:alerts": "tsx --env-file=.env scripts/diagnose-alerts.ts",
+    "pm2:start": "pm2 start ecosystem.config.cjs"
   },
   "dependencies": {
     "discord.js": "^14.28.1",

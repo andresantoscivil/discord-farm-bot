@@ -32,4 +32,40 @@ export async function runMigrations(sql: Sql): Promise<void> {
     }
     await sql`INSERT INTO schema_migrations (version) VALUES (1)`;
   }
+
+  if (current < 2) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '002_hive_cleared.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (2)`;
+  }
+
+  if (current < 3) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '003_monitoring_baseline.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (3)`;
+  }
+
+  if (current < 4) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '004_classification.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (4)`;
+  }
+
+  if (current < 5) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '005_mention_users_analytics.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (5)`;
+  }
+
+  if (current < 6) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '006_group_members.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (6)`;
+  }
+
+  if (current < 7) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '007_simplify_people.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (7)`;
+  }
 }
