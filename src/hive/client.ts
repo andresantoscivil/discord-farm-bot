@@ -3,12 +3,15 @@ import type { Logger } from '../core/logger.js';
 import { mapPhoneHubItem, mergeStillOpenItems } from './map-attention.js';
 import {
   type AttentionFetchResult,
+  type PhoneHubOverviewResponse,
   phoneHubAttentionResponseSchema,
   phoneHubMeResponseSchema,
+  phoneHubOverviewResponseSchema,
 } from './schemas.js';
 
 const LOGIN_TIMEOUT_MS = 30_000;
 const ATTENTION_TIMEOUT_MS = 130_000;
+const OVERVIEW_TIMEOUT_MS = 130_000;
 
 export class HiveApiError extends Error {
   constructor(
@@ -57,7 +60,12 @@ export class HiveClient {
   }
 
   async fetchAttention(): Promise<AttentionFetchResult> {
-    const raw = await this.getUiJson('/attention', phoneHubAttentionResponseSchema);
+    const raw = await this.getUiJson(
+      '/attention',
+      phoneHubAttentionResponseSchema,
+      false,
+      ATTENTION_TIMEOUT_MS,
+    );
     const base = this.env.HIVE_BASE_URL;
     const alertItems = raw.items.map((item) => mapPhoneHubItem(item, base, 'red'));
     const otherItems = (raw.other ?? []).map((item) => mapPhoneHubItem(item, base, 'other'));
@@ -84,6 +92,16 @@ export class HiveClient {
   async fetchMe(): Promise<{ username: string }> {
     const body = await this.getUiJson('/me', phoneHubMeResponseSchema);
     return { username: body.user.username };
+  }
+
+  /** Offline phones tab (`GET /overview`). Heavy; do not poll faster than attention. */
+  async fetchOverview(): Promise<PhoneHubOverviewResponse> {
+    return this.getUiJson(
+      '/overview',
+      phoneHubOverviewResponseSchema,
+      false,
+      OVERVIEW_TIMEOUT_MS,
+    );
   }
 
   private async ensureLoggedIn(): Promise<void> {
@@ -161,6 +179,7 @@ export class HiveClient {
     path: string,
     schema: { parse: (data: unknown) => T },
     retriedAuth = false,
+    timeoutMs: number = ATTENTION_TIMEOUT_MS,
   ): Promise<T> {
     if (!this.configured) {
       throw new HiveApiError('HIVE_USERNAME and HIVE_PASSWORD are not set');
@@ -170,7 +189,7 @@ export class HiveClient {
 
     const url = new URL(`/auto/api/ui${path}`, this.env.HIVE_BASE_URL);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ATTENTION_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const res = await fetch(url, {
@@ -190,7 +209,7 @@ export class HiveClient {
       if (res.status === 401 && !retriedAuth) {
         this.clearSession();
         await this.ensureLoggedIn();
-        return this.getUiJson(path, schema, true);
+        return this.getUiJson(path, schema, true, timeoutMs);
       }
 
       if (res.status === 404) {

@@ -26,4 +26,19 @@ describe('shouldCreateAlertCard', () => {
     const item = base({ list: 'red' });
     expect(shouldCreateAlertCard(item, new Set(['attn:9']), new Set(['attn:9']))).toBe(false);
   });
+
+  it('skips g2_chris connectivity attention items', () => {
+    const item = base({
+      fingerprint: 'attn:100',
+      list: 'red',
+      kind: 'no_internet',
+      errorType: 'no_internet',
+      house: 'chris',
+      tag: 'CHRIS 006',
+      farmId: 'chris',
+      farmName: 'Chris',
+      signals: { cause: 'no_internet' },
+    });
+    expect(shouldCreateAlertCard(item, new Set(['attn:100']), new Set())).toBe(false);
+  });
 });

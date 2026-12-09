@@ -12,9 +12,19 @@ import {
   type AlertDisplayMode,
 } from './build-message.js';
 import { categoryLineFromAlert } from './category-line.js';
+import {
+  buildChrisOfflineAttentionItem,
+  CHRIS_OFFLINE_CLASSIFICATION,
+} from './chris-offline.js';
 import { shouldCreateAlertCard } from './post-policy.js';
 import { parseHiveItem } from './parse-item.js';
 import { canRepostAfterOperatorResolve } from './repost-policy.js';
+import {
+  chrisOfflineFingerprint,
+  chrisPhonesOfflineAtLeast,
+  CHRIS_OFFLINE_ALERT_PREFIX,
+} from '../../hive/overview-policy.js';
+import type { PhoneHubOverviewResponse } from '../../hive/schemas.js';
 
 const AUTO_RESOLVE_ACTOR = 'hive-poller';
 
@@ -137,6 +147,61 @@ export class AlertService {
     return { ok: true, ...posted };
   }
 
+  async syncChrisOfflinePhones(client: Client, overview: PhoneHubOverviewResponse): Promise<void> {
+    const nowMs = Date.now();
+    const phones = chrisPhonesOfflineAtLeast(overview, nowMs, undefined, (payload) => {
+      this.ctx.log.warn(
+        payload,
+        'Chris offline phone in overview has no parseable offline duration (skipped alert)',
+      );
+    });
+    const activeFingerprints = new Set(phones.map((p) => chrisOfflineFingerprint(p.phoneId)));
+
+    const baseline = await this.ctx.repos.monitoringBaseline.isBaselineSeeded();
+    if (!baseline) return;
+
+    const configured = await this.ctx.repos.guildSettings.listWithAlertChannel();
+    if (configured.length === 0) return;
+
+    const openAlerts = await this.ctx.repos.alerts.listOpenOrSilenced();
+    const openChrisOffline = openAlerts.filter((a) =>
+      a.fingerprint.startsWith(CHRIS_OFFLINE_ALERT_PREFIX),
+    );
+
+    for (const row of openChrisOffline) {
+      if (activeFingerprints.has(row.fingerprint)) continue;
+      const ok = await this.ctx.repos.alerts.resolve(row.id, AUTO_RESOLVE_ACTOR);
+      if (!ok) continue;
+      const item = parseHiveItem(row.hive_json);
+      if (item) {
+        await this.editAlertMessage(client, row, item, 'resolved', AUTO_RESOLVE_ACTOR);
+      }
+    }
+
+    for (const phone of phones) {
+      const item = buildChrisOfflineAttentionItem(phone, this.ctx.env, nowMs);
+      const existing = await this.ctx.repos.alerts.getByFingerprint(item.fingerprint);
+      if (existing?.message_id && existing.status === 'open') {
+        await this.ctx.repos.alerts.openFromHive({
+          fingerprint: item.fingerprint,
+          guildId: existing.guild_id ?? configured[0]!.guild_id,
+          title: `${item.farmName} — ${item.errorLabel ?? item.errorType}`,
+          detailUrl: item.detailUrl,
+          hiveJson: JSON.stringify(item),
+          classification: CHRIS_OFFLINE_CLASSIFICATION,
+        });
+        continue;
+      }
+      if (existing && !canRepostAfterOperatorResolve(existing)) continue;
+
+      for (const settings of configured) {
+        await this.createAndPost(client, settings.guild_id, item, {
+          classification: CHRIS_OFFLINE_CLASSIFICATION,
+        });
+      }
+    }
+  }
+
   async notifyHiveUnreachable(client: Client): Promise<void> {
     const configured = await this.ctx.repos.guildSettings.listWithAlertChannel();
     for (const settings of configured) {
@@ -171,7 +236,7 @@ export class AlertService {
     client: Client,
     guildId: string,
     item: AttentionItem,
-    options?: { forceRepost?: boolean },
+    options?: { forceRepost?: boolean; classification?: ClassificationResult },
   ): Promise<{
     alertId: number;
     channelId: string;
@@ -182,7 +247,7 @@ export class AlertService {
     const settings = await this.ctx.repos.guildSettings.get(guildId);
     if (!settings?.alert_channel_id) return null;
 
-    const classification = classifyAttention(item);
+    const classification = options?.classification ?? classifyAttention(item);
     const rules = await this.ctx.repos.routingRules.listByGuild(guildId);
     const groupUserIds = await this.ctx.repos.groupMembers.userIdsForGroup(
       guildId,
