@@ -330,7 +330,12 @@ export class AlertService {
     const fullAlert = await this.ctx.repos.alerts.getById(alert.id);
     if (!fullAlert) return false;
 
-    const displayMode: AlertDisplayMode = fullAlert.ignored_at ? 'ignored' : mode;
+    const displayMode: AlertDisplayMode =
+      mode === 'resolved' || fullAlert.status === 'resolved'
+        ? 'resolved'
+        : fullAlert.ignored_at
+          ? 'ignored'
+          : mode;
 
     const options = buildAlertEditOptions(item, fullAlert, mentions, displayMode, {
       resolvedBy,

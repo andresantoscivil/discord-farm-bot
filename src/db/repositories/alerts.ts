@@ -73,6 +73,8 @@ export class AlertsRepository {
       SET status = 'resolved',
           resolved_by = ${resolvedBy},
           resolved_at = now(),
+          ignored_at = NULL,
+          next_reminder_at = NULL,
           updated_at = now()
       WHERE id = ${id} AND status IN ('open', 'silenced')
     `;

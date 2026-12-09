@@ -28,6 +28,28 @@ describe('database', () => {
     }
   });
 
+  it('clears ignored_at when operator resolves an ignored alert', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+      await sql`
+        INSERT INTO alerts (fingerprint, status, hive_json, ignored_at, reminder_count)
+        VALUES ('fp-ignored', 'open', '{}', now(), 3)
+      `;
+      const alert = await repos.alerts.getByFingerprint('fp-ignored');
+      const id = alert?.id as number;
+      expect(alert?.ignored_at).toBeTruthy();
+
+      expect(await repos.alerts.resolve(id, 'operator-1')).toBe(true);
+      const row = await repos.alerts.getById(id);
+      expect(row?.status).toBe('resolved');
+      expect(row?.ignored_at).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
   it('snoozes and wakes alerts with CAS', async () => {
     const { sql, close } = await createPgliteSql();
     try {

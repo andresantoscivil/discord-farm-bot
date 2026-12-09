@@ -126,7 +126,8 @@ export class IncidentsRepository {
       UPDATE hive_incidents
       SET discord_resolved_by = ${userId},
           discord_resolved_at = now(),
-          cleared_at = COALESCE(cleared_at, now())
+          cleared_at = COALESCE(cleared_at, now()),
+          ignored_at = NULL
       WHERE fingerprint = ${fingerprint}
     `;
   }
