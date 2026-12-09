@@ -22,12 +22,16 @@ Copy from [.env.example](../.env.example). Never commit `.env`.
 | `POLL_INTERVAL_MS` | no | Default `60000` |
 | `SNOOZE_MINUTES` | no | Default `60` |
 | `LOG_LEVEL` | no | Default `info` |
+| `TIKHUB_API_KEY` | no | TikHub API key for `/farm-accounts` Instagram checks |
+| `ACCOUNT_CHECK_TIME` | no | Daily check time `HH:MM` (default `09:00`) |
+| `ACCOUNT_CHECK_TZ` | no | IANA timezone (default `America/Sao_Paulo`) |
 
 After deploy, configure Discord in-server:
 
 1. `/farm-panel channel` — alert channel
 2. `/farm-panel fallback-role` / `add-rule` — mentions
 3. `/farm-status` — poller health
+4. Optional: `/farm-accounts add` — Instagram usernames; set `TIKHUB_API_KEY` in `.env`; run `npm run deploy:commands` after upgrading
 
 ## First-time server setup
 

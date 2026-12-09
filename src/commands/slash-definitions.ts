@@ -123,5 +123,36 @@ export function buildSlashCommandBodies() {
       opt.setName('user').setDescription('Only incidents that mentioned or resolved this user'),
     );
 
-  return [panel, status, oldProblems, repostAlert, analytics].map((c) => c.toJSON());
+  const accounts = new SlashCommandBuilder()
+    .setName(SLASH_COMMANDS.accounts)
+    .setDescription('Monitor Instagram accounts for posts older than 24 hours (TikHub)')
+    .addSubcommand((sc) =>
+      sc
+        .setName('add')
+        .setDescription('Add an Instagram username to the daily check roster')
+        .addStringOption((opt) =>
+          opt
+            .setName('username')
+            .setDescription('Instagram handle without @')
+            .setRequired(true)
+            .setMinLength(1)
+            .setMaxLength(64),
+        ),
+    )
+    .addSubcommand((sc) =>
+      sc
+        .setName('remove')
+        .setDescription('Remove a username from the roster')
+        .addStringOption((opt) =>
+          opt.setName('username').setDescription('Instagram handle').setRequired(true),
+        ),
+    )
+    .addSubcommand((sc) => sc.setName('list').setDescription('List monitored Instagram accounts'))
+    .addSubcommand((sc) =>
+      sc
+        .setName('check-now')
+        .setDescription('Run the TikHub check now and post a summary to the alert channel'),
+    );
+
+  return [panel, status, oldProblems, repostAlert, analytics, accounts].map((c) => c.toJSON());
 }

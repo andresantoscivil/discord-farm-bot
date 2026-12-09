@@ -5,4 +5,5 @@ export const SLASH_COMMANDS = {
   oldProblems: 'farm-oldproblems',
   repostAlert: 'farm-repost-alert',
   analytics: 'farm-analytics',
+  accounts: 'farm-accounts',
 } as const;

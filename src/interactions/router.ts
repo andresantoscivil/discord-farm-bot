@@ -7,6 +7,7 @@ import { handleRepostAlertCommand } from '../commands/repost-alert.js';
 import { handlePanelCommand } from '../commands/panel.js';
 import { handleSetPersonModalSubmit } from '../commands/set-person-modal.js';
 import { handleStatusCommand } from '../commands/status.js';
+import { handleFarmAccountsCommand } from '../commands/farm-accounts.js';
 import { handleHiveButton } from './buttons/hive.js';
 import { parseHiveCustomId } from './customId.js';
 import { withInteractionGuard } from './guard.js';
@@ -73,6 +74,10 @@ export async function routeInteraction(interaction: Interaction, ctx: AppContext
         case SLASH_COMMANDS.analytics:
           await deferEphemeralSlash(interaction);
           await handleAnalyticsCommand(interaction, ctx);
+          return;
+        case SLASH_COMMANDS.accounts:
+          await deferEphemeralSlash(interaction);
+          await handleFarmAccountsCommand(interaction, ctx);
           return;
         default:
           if (!interaction.replied && !interaction.deferred) {

@@ -7,6 +7,8 @@ import { MonitoringBaselineRepository } from './monitoring-baseline.js';
 import { GroupMembersRepository } from './group-members.js';
 import { PeopleRepository } from './people.js';
 import { RoutingRulesRepository } from './routing-rules.js';
+import { DailyJobRunsRepository } from './daily-job-runs.js';
+import { InstagramAccountsRepository } from './instagram-accounts.js';
 
 export type Repositories = {
   alerts: AlertsRepository;
@@ -17,6 +19,8 @@ export type Repositories = {
   people: PeopleRepository;
   groupMembers: GroupMembersRepository;
   incidents: IncidentsRepository;
+  instagramAccounts: InstagramAccountsRepository;
+  dailyJobRuns: DailyJobRunsRepository;
 };
 
 export function createRepositories(sql: Sql): Repositories {
@@ -29,5 +33,7 @@ export function createRepositories(sql: Sql): Repositories {
     people: new PeopleRepository(sql),
     groupMembers: new GroupMembersRepository(sql),
     incidents: new IncidentsRepository(sql),
+    instagramAccounts: new InstagramAccountsRepository(sql),
+    dailyJobRuns: new DailyJobRunsRepository(sql),
   };
 }
