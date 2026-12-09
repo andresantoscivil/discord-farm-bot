@@ -36,6 +36,12 @@ export type ReminderAdvance =
   | { ok: true; action: 'ignored' }
   | { ok: false };
 
+function coerceMs(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 export class AlertsRepository {
   constructor(private readonly sql: Sql) {}
 
@@ -102,10 +108,11 @@ export class AlertsRepository {
     if (new Date(row.next_reminder_at) > new Date()) return { ok: false };
 
     const count = row.reminder_count ?? 0;
-    const intervalMs = row.reminder_interval_ms;
+    const intervalMs = coerceMs(row.reminder_interval_ms);
+    const baseMs = new Date(row.next_reminder_at).getTime();
 
-    if (count < 3 && intervalMs) {
-      const nextAt = new Date(new Date(row.next_reminder_at).getTime() + intervalMs).toISOString();
+    if (count < 3 && intervalMs !== null && intervalMs > 0 && Number.isFinite(baseMs)) {
+      const nextAt = new Date(baseMs + intervalMs).toISOString();
       const updated = await this.sql<{ reminder_count: number }[]>`
         UPDATE alerts
         SET reminder_count = reminder_count + 1,

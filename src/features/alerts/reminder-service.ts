@@ -21,7 +21,13 @@ export class ReminderService {
   async processDueReminders(client: Client): Promise<void> {
     const due = await this.ctx.repos.alerts.listDueReminders();
     for (const alert of due) {
-      const advance = await this.ctx.repos.alerts.tryAdvanceReminder(alert.id);
+      let advance;
+      try {
+        advance = await this.ctx.repos.alerts.tryAdvanceReminder(alert.id);
+      } catch (err) {
+        this.ctx.log.warn({ err, alertId: alert.id }, 'Reminder advance failed');
+        continue;
+      }
       if (!advance.ok) continue;
 
       const item = parseHiveItem(alert.hive_json);

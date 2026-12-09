@@ -137,6 +137,28 @@ describe('database', () => {
     }
   });
 
+  it('advances reminders when interval_ms is a string (Postgres BIGINT)', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+
+      const next = new Date(Date.now() - 1000).toISOString();
+      const inserted = await sql<{ id: number }[]>`
+        INSERT INTO alerts (
+          fingerprint, status, hive_json, reminder_count, reminder_interval_ms, next_reminder_at
+        ) VALUES ('fp-rem-str', 'open', '{}', 0, ${String(30 * 60_000)}, ${next})
+        RETURNING id
+      `;
+      const id = inserted[0]?.id as number;
+
+      const a1 = await repos.alerts.tryAdvanceReminder(id);
+      expect(a1).toEqual({ ok: true, action: 'reminder', newCount: 1 });
+    } finally {
+      await close();
+    }
+  });
+
   it('stores guild group members', async () => {
     const { sql, close } = await createPgliteSql();
     try {
