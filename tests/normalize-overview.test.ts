@@ -17,7 +17,7 @@ describe('normalizeOverviewHouses', () => {
 
   it('parses live-style overview response with houses array', () => {
     const parsed = phoneHubOverviewResponseSchema.parse({
-      houses: [
+      houses: normalizeOverviewHouses([
         {
           name: 'matt',
           enabled: true,
@@ -30,7 +30,7 @@ describe('normalizeOverviewHouses', () => {
           online: true,
           phones: [{ id: '18', tag: 'CHRIS 003', state: { code: 'online' } }],
         },
-      ],
+      ]),
     });
     expect(parsed.houses.chris?.phones[0]?.id).toBe(18);
     expect(parsed.houses.matt?.phones).toEqual([]);

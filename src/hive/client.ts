@@ -6,8 +6,10 @@ import {
   type PhoneHubOverviewResponse,
   phoneHubAttentionResponseSchema,
   phoneHubMeResponseSchema,
+  phoneHubOverviewResponseLooseSchema,
   phoneHubOverviewResponseSchema,
 } from './schemas.js';
+import { normalizeOverviewHouses } from './normalize-overview.js';
 
 const LOGIN_TIMEOUT_MS = 30_000;
 const ATTENTION_TIMEOUT_MS = 130_000;
@@ -96,12 +98,15 @@ export class HiveClient {
 
   /** Offline phones tab (`GET /overview`). Heavy; do not poll faster than attention. */
   async fetchOverview(): Promise<PhoneHubOverviewResponse> {
-    return this.getUiJson(
+    const raw = await this.getUiJson(
       '/overview',
-      phoneHubOverviewResponseSchema,
+      phoneHubOverviewResponseLooseSchema,
       false,
       OVERVIEW_TIMEOUT_MS,
     );
+    return phoneHubOverviewResponseSchema.parse({
+      houses: normalizeOverviewHouses(raw.houses),
+    });
   }
 
   private async ensureLoggedIn(): Promise<void> {

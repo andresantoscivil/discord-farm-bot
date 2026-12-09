@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { normalizeOverviewHouses } from './normalize-overview.js';
 
 export const hiveSignalsSchema = z.object({
   reason: z.string().nullable().optional(),
@@ -113,11 +112,14 @@ export const phoneHubOverviewHouseSchema = z.object({
   phones: z.array(phoneHubOverviewPhoneSchema).optional().default([]),
 });
 
+export const phoneHubOverviewResponseLooseSchema = z
+  .object({
+    houses: z.unknown().optional(),
+  })
+  .passthrough();
+
 export const phoneHubOverviewResponseSchema = z.object({
-  houses: z
-    .preprocess(normalizeOverviewHouses, z.record(phoneHubOverviewHouseSchema))
-    .optional()
-    .default({}),
+  houses: z.record(phoneHubOverviewHouseSchema).default({}),
 });
 
 export type PhoneHubOverviewResponse = z.infer<typeof phoneHubOverviewResponseSchema>;
