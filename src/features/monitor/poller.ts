@@ -47,6 +47,12 @@ export function startHivePoller(
 
       await alerts.syncIncidents(data.stillOpenItems);
       await alerts.syncAttention(client, data.alertItems, data.stillOpenItems);
+      try {
+        const overview = await hive.fetchOverview();
+        await alerts.syncChrisOfflinePhones(client, overview);
+      } catch (overviewErr) {
+        ctx.log.warn({ err: overviewErr }, 'Chris offline overview sync failed');
+      }
       await reminders.processDueReminders(client);
       ctx.log.info(
         { redCount: data.alertItems.length, stillOpenCount: data.stillOpenItems.length },

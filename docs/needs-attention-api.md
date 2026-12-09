@@ -106,8 +106,10 @@ switched off. Many can appear at once when the tested version is raised.
 
 **Optional, the tab's "Offline phones" list** comes from `GET /overview`, not `/attention`. For each entry of
 `houses` with `enabled` true: `online` false means "PC not reporting" (its phones' state is unknown); otherwise its
-`phones` whose `state.code` is `"offline"` are offline (use `id`, `tag`, `house`). It's a heavy call (often over 2
-seconds): poll it every 30–60 seconds at most, and don't use it for the red number.
+`phones` whose `state.code` is `"offline"` are offline (use `id`, `tag`, `house`). Offline duration for the
+Offline phones tab may appear on `state` as an ISO timestamp (`since`, `offline_since`, `changed_at`, `at`) or as
+seconds (`offline_seconds`, `for_seconds`). It's a heavy call (often over 2 seconds): poll it every 30–60 seconds at
+most, and don't use it for the red number.
 
 ## 4. GET /attention/history: one day
 

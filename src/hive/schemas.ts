@@ -86,3 +86,34 @@ export const phoneHubMeResponseSchema = z.object({
     username: z.string().min(1),
   }),
 });
+
+const phoneHubOverviewPhoneStateSchema = z
+  .object({
+    code: z.string().optional(),
+    since: z.string().optional(),
+    offline_since: z.string().optional(),
+    changed_at: z.string().optional(),
+    at: z.string().optional(),
+    offline_seconds: z.number().optional(),
+    for_seconds: z.number().optional(),
+  })
+  .passthrough();
+
+export const phoneHubOverviewPhoneSchema = z.object({
+  id: z.number(),
+  tag: z.string().nullable().optional(),
+  house: z.string().nullable().optional(),
+  state: phoneHubOverviewPhoneStateSchema.nullable().optional(),
+});
+
+export const phoneHubOverviewHouseSchema = z.object({
+  enabled: z.boolean().optional(),
+  online: z.boolean().optional(),
+  phones: z.array(phoneHubOverviewPhoneSchema).optional().default([]),
+});
+
+export const phoneHubOverviewResponseSchema = z.object({
+  houses: z.record(phoneHubOverviewHouseSchema).optional().default({}),
+});
+
+export type PhoneHubOverviewResponse = z.infer<typeof phoneHubOverviewResponseSchema>;

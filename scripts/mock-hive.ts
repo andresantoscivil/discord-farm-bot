@@ -73,6 +73,28 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && url.startsWith('/auto/api/ui/overview')) {
+    const session = hubSessionFromCookie(req.headers.cookie);
+    if (session !== SESSION) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'not signed in' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        houses: {
+          chris: {
+            enabled: true,
+            online: true,
+            phones: [],
+          },
+        },
+      }),
+    );
+    return;
+  }
+
   if (req.method === 'GET' && url.startsWith('/auto/api/ui/attention')) {
     const session = hubSessionFromCookie(req.headers.cookie);
     if (session !== SESSION) {
