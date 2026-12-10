@@ -85,7 +85,8 @@ async function handleList(
   const rows = await ctx.repos.instagramAccounts.listByGuild(guildId);
   if (rows.length === 0) {
     await interaction.editReply({
-      content: 'No Instagram accounts yet. Use `/farm-accounts add username:…`.',
+      content:
+        'No Instagram accounts yet. Use `/farm-accounts import` to paste a list, or `/farm-accounts add`.',
     });
     return;
   }

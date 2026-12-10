@@ -147,6 +147,11 @@ export function buildSlashCommandBodies() {
           opt.setName('username').setDescription('Instagram handle').setRequired(true),
         ),
     )
+    .addSubcommand((sc) =>
+      sc
+        .setName('import')
+        .setDescription('Open a form to paste up to 100 Instagram usernames at once'),
+    )
     .addSubcommand((sc) => sc.setName('list').setDescription('List monitored Instagram accounts'))
     .addSubcommand((sc) =>
       sc
