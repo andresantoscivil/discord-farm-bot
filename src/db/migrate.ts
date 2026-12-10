@@ -68,4 +68,10 @@ export async function runMigrations(sql: Sql): Promise<void> {
     if (ddl) await sql.unsafe(ddl);
     await sql`INSERT INTO schema_migrations (version) VALUES (7)`;
   }
+
+  if (current < 8) {
+    const ddl = readFileSync(join(MIGRATION_DIR, '008_instagram_accounts.sql'), 'utf8').trim();
+    if (ddl) await sql.unsafe(ddl);
+    await sql`INSERT INTO schema_migrations (version) VALUES (8)`;
+  }
 }

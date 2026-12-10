@@ -201,6 +201,39 @@ describe('database', () => {
     }
   });
 
+  it('claims daily job run once per day (CAS)', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+      expect(await repos.dailyJobRuns.tryClaim('instagram_inactivity_check', '2026-12-09')).toBe(
+        true,
+      );
+      expect(await repos.dailyJobRuns.tryClaim('instagram_inactivity_check', '2026-12-09')).toBe(
+        false,
+      );
+    } finally {
+      await close();
+    }
+  });
+
+  it('stores Instagram account roster per guild', async () => {
+    const { sql, close } = await createPgliteSql();
+    try {
+      await runMigrations(sql);
+      const repos = createRepositories(sql);
+      expect(await repos.instagramAccounts.add('g1', 'SomeUser')).toEqual({ ok: true });
+      expect(await repos.instagramAccounts.add('g1', '@someuser')).toEqual({
+        ok: false,
+        reason: 'duplicate',
+      });
+      const list = await repos.instagramAccounts.listByGuild('g1');
+      expect(list[0]?.username).toBe('someuser');
+    } finally {
+      await close();
+    }
+  });
+
   it('stores guild settings and routing rules', async () => {
     const { sql, close } = await createPgliteSql();
     try {

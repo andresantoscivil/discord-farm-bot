@@ -22,12 +22,39 @@ Copy from [.env.example](../.env.example). Never commit `.env`.
 | `POLL_INTERVAL_MS` | no | Default `60000` |
 | `SNOOZE_MINUTES` | no | Default `60` |
 | `LOG_LEVEL` | no | Default `info` |
+| `TIKHUB_API_KEY` | no | TikHub API key for `/farm-accounts` Instagram checks |
+| `ACCOUNT_CHECK_TIME` | no | Daily check time `HH:MM` (default `09:00`) |
+| `ACCOUNT_CHECK_TZ` | no | IANA timezone (default `America/Sao_Paulo`) |
 
 After deploy, configure Discord in-server:
 
 1. `/farm-panel channel` — alert channel
 2. `/farm-panel fallback-role` / `add-rule` — mentions
 3. `/farm-status` — poller health
+4. Optional: `/farm-accounts add` — Instagram usernames; set `TIKHUB_API_KEY` in `.env`; run `npm run deploy:commands` after upgrading
+
+### TikHub API key (`TIKHUB_API_KEY`)
+
+Create a Bearer token in your [TikHub](https://tikhub.io) account (API / dashboard). The bot sends it as `Authorization: Bearer …` to `fetch_user_posts` — never put it in Discord or GitHub.
+
+**Windows VPS (scheduled task):** edit the `.env` next to the bot (same folder you use for `DiscordFarmBot`), add:
+
+```env
+TIKHUB_API_KEY=paste_your_token_here
+# optional:
+# ACCOUNT_CHECK_TIME=09:00
+# ACCOUNT_CHECK_TZ=America/Sao_Paulo
+```
+
+Then restart the scheduled task `DiscordFarmBot`. Verify with:
+
+```powershell
+& C:\nodejs-24\npm.cmd run check:env
+```
+
+You should see `TIKHUB_API_KEY: set`. In Discord, `/farm-accounts check-now` should post a summary instead of saying the key is missing.
+
+Cursor **App Secrets** can store `TIKHUB_API_KEY` for team members in the dashboard ([Apps → App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets)); the live bot on your VPS still needs the same variable in that server’s `.env`.
 
 ## First-time server setup
 

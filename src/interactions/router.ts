@@ -7,6 +7,11 @@ import { handleRepostAlertCommand } from '../commands/repost-alert.js';
 import { handlePanelCommand } from '../commands/panel.js';
 import { handleSetPersonModalSubmit } from '../commands/set-person-modal.js';
 import { handleStatusCommand } from '../commands/status.js';
+import { handleFarmAccountsCommand } from '../commands/farm-accounts.js';
+import {
+  handleFarmAccountsImportModalSubmit,
+  openFarmAccountsImportModal,
+} from '../commands/farm-accounts-import-modal.js';
 import { handleHiveButton } from './buttons/hive.js';
 import { parseHiveCustomId } from './customId.js';
 import { withInteractionGuard } from './guard.js';
@@ -74,6 +79,21 @@ export async function routeInteraction(interaction: Interaction, ctx: AppContext
           await deferEphemeralSlash(interaction);
           await handleAnalyticsCommand(interaction, ctx);
           return;
+        case SLASH_COMMANDS.accounts:
+          if (interaction.options.getSubcommand(false) === 'import') {
+            if (!interaction.inGuild()) {
+              await interaction.reply({
+                content: 'Use this command in a server.',
+                flags: MessageFlags.Ephemeral,
+              });
+              return;
+            }
+            await openFarmAccountsImportModal(interaction, ctx, interaction.guildId);
+            return;
+          }
+          await deferEphemeralSlash(interaction);
+          await handleFarmAccountsCommand(interaction, ctx);
+          return;
         default:
           if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({
@@ -88,6 +108,10 @@ export async function routeInteraction(interaction: Interaction, ctx: AppContext
     if (interaction.isModalSubmit()) {
       if (interaction.customId.startsWith('hive:set-person:')) {
         await handleSetPersonModalSubmit(interaction, ctx);
+        return;
+      }
+      if (interaction.customId.startsWith('hive:accounts-import:')) {
+        await handleFarmAccountsImportModalSubmit(interaction, ctx);
         return;
       }
     }

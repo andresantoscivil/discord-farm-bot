@@ -11,6 +11,13 @@ const envSchema = z.object({
   POLL_INTERVAL_MS: z.coerce.number().int().min(10_000).default(60_000),
   SNOOZE_MINUTES: z.coerce.number().int().positive().default(60),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  TIKHUB_API_KEY: z.string().optional(),
+  TIKHUB_BASE_URL: z.string().url().optional(),
+  ACCOUNT_CHECK_TIME: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/, 'ACCOUNT_CHECK_TIME must be HH:MM')
+    .default('09:00'),
+  ACCOUNT_CHECK_TZ: z.string().min(1).default('America/Sao_Paulo'),
 });
 
 export type Env = z.infer<typeof envSchema>;
