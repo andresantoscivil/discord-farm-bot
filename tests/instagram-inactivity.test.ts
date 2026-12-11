@@ -24,6 +24,33 @@ describe('Instagram inactivity summary', () => {
     expect(outcome.errors).toHaveLength(1);
   });
 
+  it('omits not-found errors from the alert-channel summary text', () => {
+    const outcome = classifyAccountResults(
+      [{ username: 'ghost' }, { username: 'bad' }],
+      [
+        { username: 'ghost', ok: false, error: 'Instagram user not found' },
+        { username: 'bad', ok: false, error: 'TikHub request timed out' },
+      ],
+      now,
+    );
+    const text = buildSummaryTextContent(outcome, '_mentions_', now);
+    expect(text).not.toContain('ghost');
+    expect(text).not.toContain('not found');
+    expect(text).toContain('bad');
+    expect(text).toContain('timed out');
+  });
+
+  it('shows all-ok line when only not-found errors exist', () => {
+    const outcome = classifyAccountResults(
+      [{ username: 'ghost' }],
+      [{ username: 'ghost', ok: false, error: 'Instagram user not found' }],
+      now,
+    );
+    const text = buildSummaryTextContent(outcome, '_mentions_', now);
+    expect(text).toContain('All monitored Instagram accounts posted');
+    expect(text).not.toContain('Could not check');
+  });
+
   it('keeps summary text under Discord Text Display limit with many rows', () => {
     const accounts = Array.from({ length: 120 }, (_, i) => ({ username: `creator_${i}` }));
     const results = accounts.map((a) => ({

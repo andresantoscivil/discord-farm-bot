@@ -21,6 +21,28 @@ export type AccountCheckOutcome = {
   activeCount: number;
 };
 
+/** TikHub "user not found" and similar — omitted from alert-channel card only. */
+export function isSuppressedReportError(error: string): boolean {
+  return /not found/i.test(error);
+}
+
+export type AccountCheckErrorLine = Extract<AccountCheckLine, { kind: 'error' }>;
+
+export function reportableCheckErrors(
+  errors: readonly AccountCheckLine[],
+): AccountCheckErrorLine[] {
+  return errors.filter(
+    (row): row is AccountCheckErrorLine =>
+      row.kind === 'error' && !isSuppressedReportError(row.error),
+  );
+}
+
+export function suppressedNotFoundErrorCount(errors: readonly AccountCheckLine[]): number {
+  return errors.filter(
+    (row) => row.kind === 'error' && isSuppressedReportError(row.error),
+  ).length;
+}
+
 export function classifyAccountResults(
   accounts: readonly { username: string }[],
   results: readonly (
@@ -81,7 +103,9 @@ export function buildSummaryTextContent(
 ): string {
   const lines: string[] = ['## Instagram — no post in 24+ hours', mentionLine, ''];
 
-  if (outcome.inactive.length === 0 && outcome.errors.length === 0) {
+  const reportableErrors = reportableCheckErrors(outcome.errors);
+
+  if (outcome.inactive.length === 0 && reportableErrors.length === 0) {
     lines.push('All monitored Instagram accounts posted within the last 24 hours.');
   } else {
     const inactiveLines = outcome.inactive
@@ -97,9 +121,7 @@ export function buildSummaryTextContent(
       '(use `/farm-accounts list`)',
     );
 
-    const errorLines = outcome.errors
-      .filter((row): row is Extract<AccountCheckLine, { kind: 'error' }> => row.kind === 'error')
-      .map((row) => `- @${row.username} — ${row.error}`);
+    const errorLines = reportableErrors.map((row) => `- @${row.username} — ${row.error}`);
     appendTruncatedSection(lines, '**Could not check:**', errorLines, '(use `/farm-accounts list`)');
   }
 

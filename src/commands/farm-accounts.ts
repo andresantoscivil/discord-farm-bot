@@ -1,6 +1,10 @@
 import { type ChatInputCommandInteraction, GuildMember } from 'discord.js';
 import type { AppContext } from '../app/context.js';
 import { InstagramAccountCheckService } from '../features/accounts/check-service.js';
+import {
+  reportableCheckErrors,
+  suppressedNotFoundErrorCount,
+} from '../features/accounts/build-summary.js';
 import { canManagePanel } from '../features/routing/panel-access.js';
 import { formatAgeSince } from '../tikhub/parse-post-times.js';
 
@@ -129,7 +133,11 @@ async function handleCheckNow(
   }
 
   const { inactive, errors } = result.outcome;
+  const reportable = reportableCheckErrors(errors);
+  const hiddenNotFound = suppressedNotFoundErrorCount(errors);
+  const hiddenLine =
+    hiddenNotFound > 0 ? ` ${hiddenNotFound} not found hidden from the channel card.` : '';
   await interaction.editReply({
-    content: `Posted the Instagram summary to the alert channel. Inactive: ${inactive.length}, check errors: ${errors.length}.`,
+    content: `Posted the Instagram summary to the alert channel. Inactive: ${inactive.length}, check errors: ${reportable.length}.${hiddenLine}`,
   });
 }
