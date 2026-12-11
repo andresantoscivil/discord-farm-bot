@@ -6,6 +6,11 @@ import {
 } from 'discord.js';
 import { formatAgeSince, isInactiveOver24h } from '../../tikhub/parse-post-times.js';
 
+/** Discord Text Display content limit is 4000; stay below for safety. */
+export const SUMMARY_TEXT_DISPLAY_MAX = 3900;
+/** Max bullet lines per section before showing an overflow note. */
+export const SUMMARY_MAX_LINES_PER_SECTION = 60;
+
 export type AccountCheckLine =
   | { kind: 'inactive'; username: string; newestPostMs: number | null }
   | { kind: 'error'; username: string; error: string };
@@ -51,37 +56,70 @@ export function classifyAccountResults(
   return { inactive, errors, activeCount };
 }
 
-export function buildInstagramSummaryMessage(
+function appendTruncatedSection(
+  lines: string[],
+  title: string,
+  rowLines: string[],
+  overflowNote: string,
+): void {
+  if (rowLines.length === 0) return;
+  lines.push(title);
+  const cap = SUMMARY_MAX_LINES_PER_SECTION;
+  for (const line of rowLines.slice(0, cap)) {
+    lines.push(line);
+  }
+  if (rowLines.length > cap) {
+    lines.push(`_…and ${rowLines.length - cap} more ${overflowNote}_`);
+  }
+  lines.push('');
+}
+
+export function buildSummaryTextContent(
   outcome: AccountCheckOutcome,
   mentionLine: string,
   nowMs: number,
-): MessageCreateOptions {
+): string {
   const lines: string[] = ['## Instagram — no post in 24+ hours', mentionLine, ''];
 
   if (outcome.inactive.length === 0 && outcome.errors.length === 0) {
     lines.push('All monitored Instagram accounts posted within the last 24 hours.');
   } else {
-    if (outcome.inactive.length > 0) {
-      lines.push('**Inactive (24h+):**');
-      for (const row of outcome.inactive) {
-        if (row.kind !== 'inactive') continue;
+    const inactiveLines = outcome.inactive
+      .filter((row): row is Extract<AccountCheckLine, { kind: 'inactive' }> => row.kind === 'inactive')
+      .map((row) => {
         const age = formatAgeSince(row.newestPostMs, nowMs);
-        lines.push(`- @${row.username} — last post ${age}`);
-      }
-      lines.push('');
-    }
-    if (outcome.errors.length > 0) {
-      lines.push('**Could not check:**');
-      for (const row of outcome.errors) {
-        if (row.kind !== 'error') continue;
-        lines.push(`- @${row.username} — ${row.error}`);
-      }
-    }
+        return `- @${row.username} — last post ${age}`;
+      });
+    appendTruncatedSection(
+      lines,
+      '**Inactive (24h+):**',
+      inactiveLines,
+      '(use `/farm-accounts list`)',
+    );
+
+    const errorLines = outcome.errors
+      .filter((row): row is Extract<AccountCheckLine, { kind: 'error' }> => row.kind === 'error')
+      .map((row) => `- @${row.username} — ${row.error}`);
+    appendTruncatedSection(lines, '**Could not check:**', errorLines, '(use `/farm-accounts list`)');
   }
+
+  let text = lines.filter(Boolean).join('\n');
+  if (text.length > SUMMARY_TEXT_DISPLAY_MAX) {
+    text = `${text.slice(0, SUMMARY_TEXT_DISPLAY_MAX - 48)}\n…(summary truncated)`;
+  }
+  return text;
+}
+
+export function buildInstagramSummaryMessage(
+  outcome: AccountCheckOutcome,
+  mentionLine: string,
+  nowMs: number,
+): MessageCreateOptions {
+  const text = buildSummaryTextContent(outcome, mentionLine, nowMs);
 
   const container = new ContainerBuilder()
     .setAccentColor(outcome.inactive.length > 0 ? 0xee_9b_00 : 0x58_65_f2)
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(lines.filter(Boolean).join('\n')));
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(text));
 
   return {
     components: [container],

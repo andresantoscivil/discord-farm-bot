@@ -98,10 +98,19 @@ export class InstagramAccountCheckService {
     }
 
     const message = buildInstagramSummaryMessage(outcome, mentionLine, nowMs);
-    await channel.send({
-      ...message,
-      allowedMentions: { users: groupUserIds },
-    });
+    try {
+      await channel.send({
+        ...message,
+        allowedMentions: { users: groupUserIds },
+      });
+    } catch (err) {
+      const detail = discordErrorDetail(err);
+      this.ctx.log.error({ err, guildId, detail }, 'Instagram summary channel send failed');
+      return {
+        ok: false,
+        message: `Could not post to the alert channel. Check bot permissions (Send Messages, View Channel). ${detail}`,
+      };
+    }
 
     this.ctx.log.info(
       {
@@ -131,6 +140,16 @@ export class InstagramAccountCheckService {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function discordErrorDetail(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const rec = err as { message?: string; code?: number };
+    if (rec.message) {
+      return rec.code ? `${rec.message} (code ${rec.code})` : rec.message;
+    }
+  }
+  return 'Discord API error';
 }
 
 export { JOB_NAME };
