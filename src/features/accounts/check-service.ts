@@ -1,6 +1,7 @@
 import type { Client, TextChannel } from 'discord.js';
 import type { AppContext } from '../../app/context.js';
 import { TikHubClient } from '../../tikhub/client.js';
+import { dateFromNewestPostMs } from '../../tikhub/parse-post-times.js';
 import {
   buildInstagramSummaryMessage,
   classifyAccountResults,
@@ -72,7 +73,7 @@ export class InstagramAccountCheckService {
           newestPostMs: fetched.newestPostMs,
         });
         await this.ctx.repos.instagramAccounts.recordCheck(guildId, account.username, {
-          lastPostAt: fetched.newestPostMs !== null ? new Date(fetched.newestPostMs) : null,
+          lastPostAt: dateFromNewestPostMs(fetched.newestPostMs, nowMs),
           lastError: null,
         });
       } else {

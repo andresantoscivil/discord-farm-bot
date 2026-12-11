@@ -1,5 +1,14 @@
 const MS_24H = 24 * 60 * 60_000;
 
+/** Instagram did not exist before ~2010; reject garbage IDs parsed as dates. */
+export const MIN_PLAUSIBLE_POST_MS = Date.parse('2010-01-01T00:00:00Z');
+
+export function isPlausiblePostTimestampMs(ms: number, nowMs = Date.now()): boolean {
+  if (!Number.isFinite(ms)) return false;
+  const maxMs = nowMs + 7 * MS_24H;
+  return ms >= MIN_PLAUSIBLE_POST_MS && ms <= maxMs;
+}
+
 function parseOneTimestamp(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return value < 1e12 ? value * 1000 : value;
@@ -42,17 +51,25 @@ export function collectPostTimestampsMs(body: unknown, out: number[] = []): numb
       lower === 'taken_at_timestamp'
     ) {
       const ms = parseOneTimestamp(value);
-      if (ms !== null) out.push(ms);
+      if (ms !== null && isPlausiblePostTimestampMs(ms)) out.push(ms);
     }
     collectPostTimestampsMs(value, out);
   }
   return out;
 }
 
-export function newestPostTimestampMs(body: unknown): number | null {
-  const stamps = collectPostTimestampsMs(body);
+export function newestPostTimestampMs(body: unknown, nowMs = Date.now()): number | null {
+  const stamps = collectPostTimestampsMs(body).filter((ms) =>
+    isPlausiblePostTimestampMs(ms, nowMs),
+  );
   if (stamps.length === 0) return null;
   return Math.max(...stamps);
+}
+
+/** Safe Date for Postgres timestamptz from TikHub newest post ms. */
+export function dateFromNewestPostMs(ms: number | null, nowMs = Date.now()): Date | null {
+  if (ms === null || !isPlausiblePostTimestampMs(ms, nowMs)) return null;
+  return new Date(ms);
 }
 
 export function isInactiveOver24h(newestPostMs: number | null, nowMs: number): boolean {
