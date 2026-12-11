@@ -114,6 +114,13 @@ async function handleCheckNow(
   ctx: AppContext,
   guildId: string,
 ): Promise<void> {
+  const count = await ctx.repos.instagramAccounts.countByGuild(guildId);
+  if (count > 0) {
+    await interaction.editReply({
+      content: `Checking **${count}** Instagram account(s) via TikHub. This can take a few minutes…`,
+    });
+  }
+
   const service = new InstagramAccountCheckService(ctx);
   const result = await service.runForGuild(interaction.client, guildId);
   if (!result.ok) {

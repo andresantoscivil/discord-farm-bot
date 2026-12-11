@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { classifyAccountResults } from '../src/features/accounts/build-summary.js';
+import {
+  buildSummaryTextContent,
+  classifyAccountResults,
+  SUMMARY_TEXT_DISPLAY_MAX,
+} from '../src/features/accounts/build-summary.js';
 import { getZonedClock, isPastScheduledTime, parseCheckTimeMinutes } from '../src/features/accounts/timezone.js';
 
 describe('Instagram inactivity summary', () => {
@@ -18,6 +22,19 @@ describe('Instagram inactivity summary', () => {
     expect(outcome.activeCount).toBe(1);
     expect(outcome.inactive).toHaveLength(1);
     expect(outcome.errors).toHaveLength(1);
+  });
+
+  it('keeps summary text under Discord Text Display limit with many rows', () => {
+    const accounts = Array.from({ length: 120 }, (_, i) => ({ username: `creator_${i}` }));
+    const results = accounts.map((a) => ({
+      username: a.username,
+      ok: true as const,
+      newestPostMs: now - 48 * 60 * 60_000,
+    }));
+    const outcome = classifyAccountResults(accounts, results, now);
+    const text = buildSummaryTextContent(outcome, '<@1>', now);
+    expect(text.length).toBeLessThanOrEqual(SUMMARY_TEXT_DISPLAY_MAX);
+    expect(text).toContain('…and 60 more');
   });
 });
 
