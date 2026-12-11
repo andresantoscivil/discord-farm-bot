@@ -3,6 +3,8 @@ import type { AppContext } from '../app/context.js';
 import { InstagramAccountCheckService } from '../features/accounts/check-service.js';
 import {
   reportableCheckErrors,
+  reportableInactiveRows,
+  suppressedNoPostInactiveCount,
   suppressedNotFoundErrorCount,
 } from '../features/accounts/build-summary.js';
 import { canManagePanel } from '../features/routing/panel-access.js';
@@ -133,11 +135,16 @@ async function handleCheckNow(
   }
 
   const { inactive, errors } = result.outcome;
-  const reportable = reportableCheckErrors(errors);
+  const reportableInactive = reportableInactiveRows(inactive);
+  const reportableErrors = reportableCheckErrors(errors);
   const hiddenNotFound = suppressedNotFoundErrorCount(errors);
+  const hiddenNoPosts = suppressedNoPostInactiveCount(inactive);
+  const hiddenParts: string[] = [];
+  if (hiddenNotFound > 0) hiddenParts.push(`${hiddenNotFound} not found`);
+  if (hiddenNoPosts > 0) hiddenParts.push(`${hiddenNoPosts} no posts found`);
   const hiddenLine =
-    hiddenNotFound > 0 ? ` ${hiddenNotFound} not found hidden from the channel card.` : '';
+    hiddenParts.length > 0 ? ` Hidden from card: ${hiddenParts.join(', ')}.` : '';
   await interaction.editReply({
-    content: `Posted the Instagram summary to the alert channel. Inactive: ${inactive.length}, check errors: ${reportable.length}.${hiddenLine}`,
+    content: `Posted the Instagram summary to the alert channel. Inactive: ${reportableInactive.length}, check errors: ${reportableErrors.length}.${hiddenLine}`,
   });
 }

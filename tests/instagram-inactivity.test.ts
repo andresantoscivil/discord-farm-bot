@@ -40,6 +40,21 @@ describe('Instagram inactivity summary', () => {
     expect(text).toContain('timed out');
   });
 
+  it('omits inactive rows with no parseable post time from the summary', () => {
+    const outcome = classifyAccountResults(
+      [{ username: 'empty' }, { username: 'old' }],
+      [
+        { username: 'empty', ok: true, newestPostMs: null },
+        { username: 'old', ok: true, newestPostMs: now - 48 * 60 * 60_000 },
+      ],
+      now,
+    );
+    const text = buildSummaryTextContent(outcome, '_mentions_', now);
+    expect(text).not.toContain('empty');
+    expect(text).toContain('old');
+    expect(text).toContain('day(s) ago');
+  });
+
   it('shows all-ok line when only not-found errors exist', () => {
     const outcome = classifyAccountResults(
       [{ username: 'ghost' }],
