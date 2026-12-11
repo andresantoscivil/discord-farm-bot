@@ -21,6 +21,43 @@ export type AccountCheckOutcome = {
   activeCount: number;
 };
 
+/** TikHub "user not found" and similar — omitted from alert-channel card only. */
+export function isSuppressedReportError(error: string): boolean {
+  return /not found/i.test(error);
+}
+
+export type AccountCheckErrorLine = Extract<AccountCheckLine, { kind: 'error' }>;
+
+export function reportableCheckErrors(
+  errors: readonly AccountCheckLine[],
+): AccountCheckErrorLine[] {
+  return errors.filter(
+    (row): row is AccountCheckErrorLine =>
+      row.kind === 'error' && !isSuppressedReportError(row.error),
+  );
+}
+
+export function suppressedNotFoundErrorCount(errors: readonly AccountCheckLine[]): number {
+  return errors.filter(
+    (row) => row.kind === 'error' && isSuppressedReportError(row.error),
+  ).length;
+}
+
+export type AccountCheckInactiveLine = Extract<AccountCheckLine, { kind: 'inactive' }>;
+
+/** Inactive rows with a real post time (omit "no posts found" / unparseable feed). */
+export function reportableInactiveRows(
+  inactive: readonly AccountCheckLine[],
+): AccountCheckInactiveLine[] {
+  return inactive.filter(
+    (row): row is AccountCheckInactiveLine => row.kind === 'inactive' && row.newestPostMs !== null,
+  );
+}
+
+export function suppressedNoPostInactiveCount(inactive: readonly AccountCheckLine[]): number {
+  return inactive.filter((row) => row.kind === 'inactive' && row.newestPostMs === null).length;
+}
+
 export function classifyAccountResults(
   accounts: readonly { username: string }[],
   results: readonly (
@@ -81,15 +118,16 @@ export function buildSummaryTextContent(
 ): string {
   const lines: string[] = ['## Instagram — no post in 24+ hours', mentionLine, ''];
 
-  if (outcome.inactive.length === 0 && outcome.errors.length === 0) {
+  const reportableErrors = reportableCheckErrors(outcome.errors);
+  const reportableInactive = reportableInactiveRows(outcome.inactive);
+
+  if (reportableInactive.length === 0 && reportableErrors.length === 0) {
     lines.push('All monitored Instagram accounts posted within the last 24 hours.');
   } else {
-    const inactiveLines = outcome.inactive
-      .filter((row): row is Extract<AccountCheckLine, { kind: 'inactive' }> => row.kind === 'inactive')
-      .map((row) => {
-        const age = formatAgeSince(row.newestPostMs, nowMs);
-        return `- @${row.username} — last post ${age}`;
-      });
+    const inactiveLines = reportableInactive.map((row) => {
+      const age = formatAgeSince(row.newestPostMs, nowMs);
+      return `- @${row.username} — last post ${age}`;
+    });
     appendTruncatedSection(
       lines,
       '**Inactive (24h+):**',
@@ -97,9 +135,7 @@ export function buildSummaryTextContent(
       '(use `/farm-accounts list`)',
     );
 
-    const errorLines = outcome.errors
-      .filter((row): row is Extract<AccountCheckLine, { kind: 'error' }> => row.kind === 'error')
-      .map((row) => `- @${row.username} — ${row.error}`);
+    const errorLines = reportableErrors.map((row) => `- @${row.username} — ${row.error}`);
     appendTruncatedSection(lines, '**Could not check:**', errorLines, '(use `/farm-accounts list`)');
   }
 
@@ -117,8 +153,9 @@ export function buildInstagramSummaryMessage(
 ): MessageCreateOptions {
   const text = buildSummaryTextContent(outcome, mentionLine, nowMs);
 
+  const reportableInactive = reportableInactiveRows(outcome.inactive);
   const container = new ContainerBuilder()
-    .setAccentColor(outcome.inactive.length > 0 ? 0xee_9b_00 : 0x58_65_f2)
+    .setAccentColor(reportableInactive.length > 0 ? 0xee_9b_00 : 0x58_65_f2)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(text));
 
   return {
